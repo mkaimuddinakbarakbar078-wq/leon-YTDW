@@ -18,6 +18,7 @@ This project relies on open-source software and libraries. Full credit and copyr
 
 ## 👥 Contributors
 - **[@mkaimuddinakbarakbar078-wq](https://github.com/mkaimuddinakbarakbar078-wq)** — Creator & Lead Developer of Leon YTDW
+- **[Gemini AI (Google)](https://gemini.google.com/)** — AI Coding & CI/CD Build Assistant
 - **[yt-dlp Contributors](https://github.com/yt-dlp/yt-dlp/graphs/contributors)** — Core media extraction engine
 - **[Kivy Team](https://github.com/kivy/kivy)** — Cross-platform Python GUI framework
 
