@@ -1,0 +1,27 @@
+[app]
+android.build_tools_version = 34.0.0
+android.api = 34
+title = Leon YTDW
+package.name = leonytdw
+package.domain = org.akbar
+source.dir = .
+source.include_exts = py,png,jpg,kv,atlas
+version = 1.0
+requirements = python3,kivy,yt-dlp,certifi,openssl
+icon.filename = %(source.dir)s/icon.png
+orientation = portrait
+fullscreen = 0
+android.permissions = INTERNET,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
+
+android.minapi = 24
+android.ndk = 25b
+android.accept_sdk_license = True
+android.archs = arm64-v8a
+android.allow_backup = True
+android.debug_artifact = apk
+p4a.fork = kivy
+p4a.branch = master
+
+[buildozer]
+log_level = 2
+warn_on_root = 0
