@@ -49,7 +49,7 @@ jobs:
       - name: Install Buildozer & Cython
         run: |
           pip install --upgrade pip
-          pip install buildozer "cython<3.0"
+          pip install buildozer "cython==0.29.36"
 
       - name: Configure buildozer.spec
         run: |
@@ -58,8 +58,6 @@ jobs:
           sed -i '/\[app\]/a android.accept_sdk_license = True\nandroid.sdk_path = /home/runner/.buildozer/android/platform/android-sdk' buildozer.spec
 
       - name: Build APK
-        env:
-          PIP_NO_BINARY: ":all:"
         run: |
           buildozer -v android debug
 
