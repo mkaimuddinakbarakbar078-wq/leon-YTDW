@@ -7,7 +7,7 @@ package.domain = org.akbar
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 1.0
-requirements = python3,kivy,yt-dlp,certifi,openssl
+requirements = python3,kivy==2.3.1,charset-normalizer==3.3.2
 icon.filename = %(source.dir)s/icon.png
 orientation = portrait
 fullscreen = 0
