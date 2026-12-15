@@ -58,6 +58,8 @@ jobs:
           sed -i '/\[app\]/a android.accept_sdk_license = True\nandroid.sdk_path = /home/runner/.buildozer/android/platform/android-sdk' buildozer.spec
 
       - name: Build APK
+        env:
+          PIP_NO_BINARY: ":all:"
         run: |
           buildozer -v android debug
 
