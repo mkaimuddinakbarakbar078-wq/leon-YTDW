@@ -15,10 +15,11 @@ from kivy.utils import platform
 # Warna latar belakang Dark Mode
 Window.clearcolor = (0.08, 0.08, 0.09, 1)
 
+
 class YTDLPAndroidApp(App):
     def build(self):
         self.title = "YT-DLP Studio"
-        
+
         # Minta izin penyimpanan otomatis saat dibuka di Android
         if platform == 'android':
             from android.permissions import request_permissions, Permission
@@ -133,7 +134,8 @@ class YTDLPAndroidApp(App):
                 if langs:
                     opsi = ["Audio: Default (Asli)"] + [f"{l} (Dubbed/Track)" for l in sorted(langs)]
                     Clock.schedule_once(lambda dt: setattr(self.spinner_audio, 'values', opsi))
-                    self.log(f"[SUKSES] Ditemukan bahasa audio: {', '.join(sorted(langs))}")
+                    daftar_bahasa = ", ".join(sorted(langs))
+                    self.log(f"[SUKSES] Ditemukan bahasa audio: {daftar_bahasa}")
                 else:
                     self.log("[INFO] Tidak ada pilihan multi-dubbing di video ini.")
         except Exception as e:
@@ -154,7 +156,8 @@ class YTDLPAndroidApp(App):
         os.makedirs(folder, exist_ok=True)
 
         nama_custom = self.input_nama.text.strip()
-        template_nama = f"{re.sub(r'[\\\\/*?:\"<>|]', '', nama_custom)}.%(ext)s" if nama_custom else "%(title)s.%(ext)s"
+        nama_bersih = re.sub(r'[\\/*?:"<>|]', '', nama_custom) if nama_custom else ""
+        template_nama = f"{nama_bersih}.%(ext)s" if nama_bersih else "%(title)s.%(ext)s"
 
         # Hook untuk menampilkan progres persen di layar HP
         def progress_hook(d):
@@ -205,6 +208,7 @@ class YTDLPAndroidApp(App):
         finally:
             Clock.schedule_once(lambda dt: setattr(self.btn_download, 'disabled', False))
             Clock.schedule_once(lambda dt: setattr(self.btn_download, 'text', "MULAI DOWNLOAD"))
+
 
 if __name__ == "__main__":
     YTDLPAndroidApp().run()
