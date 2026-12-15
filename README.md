@@ -1,6 +1,6 @@
 # 🎬 Leon YTDW
 
-**Leon YTDW** is an open-source Android graphical user interface (GUI) and media utility built with **Python**, **Kivy**, and **yt-dlp**. It allows users to manage, inspect, and download publicly available online media streams directly on Android devices.
+**Leon YTDW** is an open-source Android graphical user interface (GUI) and media utility built with **Python**, **Kivy**, and **yt-dlp**. Created just as a fun side project (*projek iseng*), it allows users to manage, inspect, and download publicly available online media streams directly on Android devices.
 
 ## ✨ Features
 - **Resolution & Format Selection:** Choose between multiple video resolutions or extract audio-only tracks.
@@ -29,7 +29,7 @@ This project relies on open-source software and libraries. Full credit and copyr
 4. Extract the `.zip` archive and install the `.apk` file on your Android device.
 
 ## ⚠️ Legal Disclaimer
-- **Personal & Educational Use Only:** This software is intended strictly for personal archiving, educational purposes, and downloading content that is in the public domain or for which you hold explicit permission from the copyright owner.
+- **Personal & Educational Use Only:** This software is a hobby project intended strictly for personal archiving, educational purposes, and downloading content that is in the public domain or for which you hold explicit permission from the copyright owner.
 - **No Hosting or Affiliation:** **Leon YTDW** does not host, index, or distribute any media files, nor is it affiliated with, endorsed, or sponsored by any third-party video hosting platforms. Users are solely responsible for complying with the Terms of Service of the platforms they access and applicable copyright laws in their jurisdiction.
 
 ## 📄 License
