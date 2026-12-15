@@ -8,7 +8,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 1.0
 requirements = python3==3.11.11,hostpython3==3.11.11,kivy==2.3.1,pyjnius==1.8.0,yt-dlp,requests,urllib3,certifi,idna,charset-normalizer==3.3.2
-icon.filename = %(source.dir)s/icon.png
+icon.filename = %(source.dir)s/logo.png
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
