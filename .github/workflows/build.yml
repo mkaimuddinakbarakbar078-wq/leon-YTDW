@@ -24,6 +24,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Restore Buildozer, Android SDK, Gradle, and pip caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cache/pip
+          key: ${{ runner.os }}-leon-ytdw-${{ hashFiles('buildozer.spec', '.github/workflows/build.yml') }}-v1
+          restore-keys: |
+            ${{ runner.os }}-leon-ytdw-
+
       - name: Install System Dependencies & 32-bit Libs
         run: |
           sudo dpkg --add-architecture i386
@@ -37,14 +49,18 @@ jobs:
 
       - name: Pre-install Android SDK & Build-Tools 34.0.0
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-          unzip -q cmdline-tools.zip -d ~/.buildozer/android/platform/android-sdk/cmdline-tools
-          mv ~/.buildozer/android/platform/android-sdk/cmdline-tools/cmdline-tools ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest
-          rm cmdline-tools.zip
-          ln -s ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest ~/.buildozer/android/platform/android-sdk/tools
-          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses
-          ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          if [ -x ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager ]; then
+            echo "Android SDK restored from cache"
+          else
+            mkdir -p ~/.buildozer/android/platform/android-sdk/cmdline-tools
+            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+            unzip -q cmdline-tools.zip -d ~/.buildozer/android/platform/android-sdk/cmdline-tools
+            mv ~/.buildozer/android/platform/android-sdk/cmdline-tools/cmdline-tools ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest
+            rm cmdline-tools.zip
+            ln -s ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest ~/.buildozer/android/platform/android-sdk/tools
+            yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --licenses
+            ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          fi
 
       - name: Install Buildozer & Cython
         run: |
