@@ -1,6 +1,7 @@
 import os
 import re
 import threading
+import time
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.clipboard import Clipboard
@@ -95,6 +96,12 @@ class ModernSpinner(Spinner):
 class LeonYTDWApp(App):
     def build(self):
         self.title = "Leon YTDW"
+        self.log_file_path = os.path.join(
+            "/storage/emulated/0/Download/yt" if platform == 'android' else os.path.expanduser("~/Downloads/yt"),
+            "leon_ytdw.log",
+        )
+        self._log_lock = threading.Lock()
+        self._log_write_error_logged = False
 
         if platform == 'android':
             from android.permissions import request_permissions, Permission
@@ -218,6 +225,7 @@ class LeonYTDWApp(App):
         log_card.add_widget(self.scroll)
         root.add_widget(log_card)
 
+        self.log(f"[INFO] Log diagnostik: {self.log_file_path}")
         return root
 
     def _update_log_height(self, instance, size):
@@ -231,7 +239,18 @@ class LeonYTDWApp(App):
             self.log("[INFO] Link ditempel dari clipboard.")
 
     def log(self, pesan):
-        Clock.schedule_once(lambda dt: setattr(self.lbl_log, 'text', self.lbl_log.text + str(pesan) + "\n"))
+        pesan = str(pesan)
+        baris_log = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {pesan}"
+        try:
+            with self._log_lock:
+                os.makedirs(os.path.dirname(self.log_file_path), exist_ok=True)
+                with open(self.log_file_path, 'a', encoding='utf-8') as file_log:
+                    file_log.write(baris_log + "\n")
+        except OSError as e:
+            if not self._log_write_error_logged:
+                self._log_write_error_logged = True
+                pesan += f"\n[ERROR] Gagal menyimpan log: {e}"
+        Clock.schedule_once(lambda dt: setattr(self.lbl_log, 'text', self.lbl_log.text + pesan + "\n"))
 
     def mulai_cek_dubbing(self, instance):
         link = self.input_link.text.strip()
@@ -241,16 +260,22 @@ class LeonYTDWApp(App):
         threading.Thread(target=self.proses_cek_dub, args=(link,), daemon=True).start()
 
     def proses_cek_dub(self, link):
-        import yt_dlp
         self.log("> Memindai bahasa audio yang tersedia...")
+        self.log(f"[INFO] URL cek dubbing: {link}")
         ydl_opts = {
             'quiet': True,
             'no_warnings': True,
             'noprogress': True,
+            'no_color': True,
             'logger': LeonLogger(self.log),
-            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+            'extractor_args': {
+                'youtube': {
+                    'player_client': ['tv', 'ios'],
+                }
+            },
         }
         try:
+            import yt_dlp
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(link, download=False)
                 langs = set()
@@ -278,7 +303,6 @@ class LeonYTDWApp(App):
         threading.Thread(target=self.proses_download, args=(link,), daemon=True).start()
 
     def proses_download(self, link):
-        import yt_dlp
         folder = "/storage/emulated/0/Download/yt" if platform == 'android' else os.path.expanduser("~/Downloads/yt")
         try:
             os.makedirs(folder, exist_ok=True)
@@ -314,30 +338,26 @@ class LeonYTDWApp(App):
             'no_color': True,
             'extractor_args': {
                 'youtube': {
-                    'player_client': ['ios', 'tv_embedded', 'mweb']
+                    'player_client': ['tv', 'ios'],
                 }
             },
         }
 
         pilihan_audio = self.spinner_audio.text
-        kode_aud = pilihan_audio.split(" ")[0] if not pilihan_audio.startswith("Audio:") else None
+        kode_audio = pilihan_audio.split(" ")[0] if not pilihan_audio.startswith("Audio:") else None
 
         mode = self.spinner_mode.text
         if "Audio" in mode:
-            ydl_opts['format'] = (
-                f"bestaudio[language^={kode_aud}]/bestaudio/best"
-                if kode_aud
-                else "bestaudio[ext=m4a]/bestaudio/best"
-            )
+            ydl_opts['format'] = f"bestaudio[language^={kode_audio}]/bestaudio/best" if kode_audio else "bestaudio/best"
         elif "1080p" in mode:
             ydl_opts['format'] = "best[height<=1080][vcodec!=none][acodec!=none]/best[height<=1080]/best"
         elif "720p" in mode:
             ydl_opts['format'] = "best[height<=720][vcodec!=none][acodec!=none]/best[height<=720]/best"
         else:
-            if kode_aud:
+            if kode_audio:
                 ydl_opts['format'] = (
-                    f"best[language^={kode_aud}][vcodec!=none][acodec!=none]"
-                    f"/best[language^={kode_aud}]/best[vcodec!=none][acodec!=none]/best"
+                    f"best[language^={kode_audio}][vcodec!=none][acodec!=none]"
+                    f"/best[language^={kode_audio}]/best[vcodec!=none][acodec!=none]/best"
                 )
             else:
                 ydl_opts['format'] = "best[vcodec!=none][acodec!=none]/best"
@@ -351,6 +371,9 @@ class LeonYTDWApp(App):
             ydl_opts['subtitleslangs'] = kode_sub
 
         try:
+            import yt_dlp
+            self.log(f"[INFO] URL download: {link}")
+            self.log(f"[INFO] Format yt-dlp: {ydl_opts['format']}")
             self.log(f"> Memulai download ke {folder}...")
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydl.download([link])
