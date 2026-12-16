@@ -312,25 +312,35 @@ class LeonYTDWApp(App):
             'no_warnings': True,
             'noprogress': True,
             'no_color': True,
-            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+            'extractor_args': {
+                'youtube': {
+                    'player_client': ['ios', 'tv_embedded', 'mweb']
+                }
+            },
         }
 
-        # Format tunggal (video+audio menyatu) agar tidak memicu error ffmpeg
         pilihan_audio = self.spinner_audio.text
         kode_aud = pilihan_audio.split(" ")[0] if not pilihan_audio.startswith("Audio:") else None
 
         mode = self.spinner_mode.text
         if "Audio" in mode:
-            ydl_opts['format'] = f"bestaudio[language^={kode_aud}]/bestaudio" if kode_aud else "bestaudio[ext=m4a]/bestaudio"
+            ydl_opts['format'] = (
+                f"bestaudio[language^={kode_aud}]/bestaudio/best"
+                if kode_aud
+                else "bestaudio[ext=m4a]/bestaudio/best"
+            )
         elif "1080p" in mode:
-            ydl_opts['format'] = "best[height<=1080][ext=mp4]/best[height<=1080]/best"
+            ydl_opts['format'] = "best[height<=1080][vcodec!=none][acodec!=none]/best[height<=1080]/best"
         elif "720p" in mode:
-            ydl_opts['format'] = "best[height<=720][ext=mp4]/best[height<=720]/best"
+            ydl_opts['format'] = "best[height<=720][vcodec!=none][acodec!=none]/best[height<=720]/best"
         else:
             if kode_aud:
-                ydl_opts['format'] = f"best[language^={kode_aud}][ext=mp4]/best[language^={kode_aud}]/best[ext=mp4]/best"
+                ydl_opts['format'] = (
+                    f"best[language^={kode_aud}][vcodec!=none][acodec!=none]"
+                    f"/best[language^={kode_aud}]/best[vcodec!=none][acodec!=none]/best"
+                )
             else:
-                ydl_opts['format'] = "best[ext=mp4]/best"
+                ydl_opts['format'] = "best[vcodec!=none][acodec!=none]/best"
 
         # Pengaturan Subtitle
         pilihan_sub = self.spinner_sub.text
