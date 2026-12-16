@@ -20,12 +20,11 @@ Window.clearcolor = (0.07, 0.08, 0.10, 1)
 
 
 # Logger kustom untuk mencegah error "'str' object has no attribute 'write'" di Android
-class YTDLPLogger:
+class LeonLogger:
     def __init__(self, log_callback):
         self.log_callback = log_callback
 
     def debug(self, msg):
-        # Abaikan pesan debug internal yang terlalu ramai, kecuali info penting
         if msg.startswith('[debug] '):
             return
         if '[download]' in msg or '[Merger]' in msg or '[ExtractAudio]' in msg:
@@ -58,7 +57,7 @@ class CardBox(BoxLayout):
 
 
 class ModernButton(Button):
-    """Tombol membulat dengan warna bersih tanpa tekstur default Kivy yang kusam"""
+    """Tombol membulat dengan warna bersih"""
     def __init__(self, bg_color=(0.15, 0.45, 0.95, 1), radius=12, **kwargs):
         super().__init__(**kwargs)
         self.background_normal = ''
@@ -93,9 +92,9 @@ class ModernSpinner(Spinner):
         self.font_size = sp(14)
 
 
-class YTDLPAndroidApp(App):
+class LeonYTDWApp(App):
     def build(self):
-        self.title = "YT-DLP Studio"
+        self.title = "Leon YTDW"
 
         if platform == 'android':
             from android.permissions import request_permissions, Permission
@@ -110,14 +109,14 @@ class YTDLPAndroidApp(App):
         # --- HEADER ---
         header_box = BoxLayout(orientation='vertical', size_hint_y=None, height=dp(58), spacing=dp(2))
         lbl_title = Label(
-            text="YT-DLP Studio",
+            text="Leon YTDW",
             font_size=sp(24), bold=True, color=(0.35, 0.68, 1.0, 1),
             halign='left', valign='middle'
         )
         lbl_title.bind(size=lbl_title.setter('text_size'))
 
         lbl_sub = Label(
-            text="YouTube • TikTok • Instagram • Multi-Audio",
+            text="Based on yt-dlp • YouTube, TikTok & IG Downloader",
             font_size=sp(12), color=(0.6, 0.65, 0.75, 1),
             halign='left', valign='middle'
         )
@@ -209,7 +208,7 @@ class YTDLPAndroidApp(App):
         log_card = CardBox(orientation='vertical', padding=dp(12), bg_color=(0.09, 0.10, 0.13, 1))
         self.scroll = ScrollView(size_hint=(1, 1))
         self.lbl_log = Label(
-            text="Siap mendownload ke Download/yt...\n",
+            text="Leon YTDW siap digunakan.\nOutput folder: Download/yt\n",
             size_hint_y=None, halign='left', valign='top',
             font_size=sp(12), color=(0.30, 0.90, 0.55, 1)
         )
@@ -248,7 +247,8 @@ class YTDLPAndroidApp(App):
             'quiet': True,
             'no_warnings': True,
             'noprogress': True,
-            'logger': YTDLPLogger(self.log),
+            'logger': LeonLogger(self.log),
+            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
         }
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -257,6 +257,104 @@ class YTDLPAndroidApp(App):
                 for f in info.get('formats', []):
                     lang = f.get('language')
                     if lang and f.get('vcodec') == 'none':
+                        langs.add(lang)
+                if langs:
+                    opsi = ["Audio: Default (Asli)"] + [f"{l} (Dubbed/Track)" for l in sorted(langs)]
+                    Clock.schedule_once(lambda dt: setattr(self.spinner_audio, 'values', opsi))
+                    daftar = ", ".join(sorted(langs))
+                    self.log(f"[SUKSES] Bahasa audio ditemukan: {daftar}")
+                else:
+                    self.log("[INFO] Tidak ada pilihan multi-dubbing di video ini.")
+        except Exception as e:
+            self.log(f"[ERROR] Gagal cek dubbing: {e}")
+
+    def mulai_download(self, instance):
+        link = self.input_link.text.strip()
+        if not link:
+            self.log("[!] Masukkan link video terlebih dahulu!")
+            return
+        self.btn_download.disabled = True
+        self.btn_download.text = "SEDANG MENDOWNLOAD..."
+        threading.Thread(target=self.proses_download, args=(link,), daemon=True).start()
+
+    def proses_download(self, link):
+        import yt_dlp
+        folder = "/storage/emulated/0/Download/yt" if platform == 'android' else os.path.expanduser("~/Downloads/yt")
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except Exception as e:
+            self.log(f"[ERROR] Gagal membuat folder (cek izin penyimpanan): {e}")
+            Clock.schedule_once(lambda dt: setattr(self.btn_download, 'disabled', False))
+            Clock.schedule_once(lambda dt: setattr(self.btn_download, 'text', "MULAI DOWNLOAD"))
+            return
+
+        nama_custom = self.input_nama.text.strip()
+        nama_bersih = re.sub(r'[\\/*?:"<>|]', '', nama_custom) if nama_custom else ""
+        template_nama = f"{nama_bersih}.%(ext)s" if nama_bersih else "%(title)s.%(ext)s"
+
+        last_percent = [""]
+
+        def progress_hook(d):
+            if d['status'] == 'downloading':
+                persen = re.sub(r'\x1b\[[0-9;]*m', '', d.get('_percent_str', '')).strip()
+                speed = re.sub(r'\x1b\[[0-9;]*m', '', d.get('_speed_str', '')).strip()
+                if persen != last_percent[0]:
+                    last_percent[0] = persen
+                    self.log(f"Downloading: {persen} ({speed})")
+            elif d['status'] == 'finished':
+                self.log("[PROSES] Download selesai, menyimpan file...")
+
+        ydl_opts = {
+            'outtmpl': os.path.join(folder, template_nama),
+            'progress_hooks': [progress_hook],
+            'logger': LeonLogger(self.log),
+            'quiet': True,
+            'no_warnings': True,
+            'noprogress': True,
+            'no_color': True,
+            'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
+        }
+
+        # Format tunggal (video+audio menyatu) agar tidak memicu error ffmpeg
+        pilihan_audio = self.spinner_audio.text
+        kode_aud = pilihan_audio.split(" ")[0] if not pilihan_audio.startswith("Audio:") else None
+
+        mode = self.spinner_mode.text
+        if "Audio" in mode:
+            ydl_opts['format'] = f"bestaudio[language^={kode_aud}]/bestaudio" if kode_aud else "bestaudio[ext=m4a]/bestaudio"
+        elif "1080p" in mode:
+            ydl_opts['format'] = "best[height<=1080][ext=mp4]/best[height<=1080]/best"
+        elif "720p" in mode:
+            ydl_opts['format'] = "best[height<=720][ext=mp4]/best[height<=720]/best"
+        else:
+            if kode_aud:
+                ydl_opts['format'] = f"best[language^={kode_aud}][ext=mp4]/best[language^={kode_aud}]/best[ext=mp4]/best"
+            else:
+                ydl_opts['format'] = "best[ext=mp4]/best"
+
+        # Pengaturan Subtitle
+        pilihan_sub = self.spinner_sub.text
+        if not pilihan_sub.startswith("Subtitle:"):
+            kode_sub = pilihan_sub.split(" ")[0].split(",")
+            ydl_opts['writesubtitles'] = True
+            ydl_opts['writeautomaticsub'] = True
+            ydl_opts['subtitleslangs'] = kode_sub
+
+        try:
+            self.log(f"> Memulai download ke {folder}...")
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([link])
+            self.log("[SUKSES] File berhasil tersimpan!\n")
+        except Exception as e:
+            self.log(f"[ERROR] Gagal: {e}\n")
+        finally:
+            Clock.schedule_once(lambda dt: setattr(self.btn_download, 'disabled', False))
+            Clock.schedule_once(lambda dt: setattr(self.btn_download, 'text', "MULAI DOWNLOAD"))
+
+
+if __name__ == "__main__":
+    LeonYTDWApp().run()
+= 'none':
                         langs.add(lang)
                 if langs:
                     opsi = ["Audio: Default (Asli)"] + [f"{l} (Dubbed/Track)" for l in sorted(langs)]
